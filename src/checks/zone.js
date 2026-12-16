@@ -90,7 +90,7 @@ export async function checkNs(domain, resolver, ns, { authoritative = false, cre
     for (const a of answers.filter((x) => x.error)) add('error', `${a.host} did not answer for ${domain}: ${a.error}.`);
     const serials = [...new Set(answers.filter((a) => a.serial !== null).map((a) => a.serial))];
     if (serials.length > 1) {
-      add('warn', `Name servers disagree on the SOA serial (${answers.map((a) => `${a.host}: ${a.serial ?? '-'}`).join(', ')}); a zone transfer may be behind.`);
+      add('warn', `Name servers disagree on the SOA serial (${answers.map((a) => `${a.host}: ${a.serial ?? '-'}`).join(', ')}). A zone transfer may be behind, or the zone is served by more than one DNS provider, each with its own serial.`);
     } else if (serials.length === 1 && !answers.some((a) => a.error)) {
       add('ok', `All ${answers.length} name servers answer with serial ${serials[0]}.`);
     }

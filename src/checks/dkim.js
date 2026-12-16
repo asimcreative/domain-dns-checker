@@ -3,7 +3,7 @@
 // DNS cannot list selectors, so we try the ones you give and a list of
 // selectors used by common mail providers.
 
-import { createPublicKey } from 'node:crypto';
+import { createPublicKey, randomBytes } from 'node:crypto';
 import { txt } from '../lookup.js';
 import { finding } from './finding.js';
 
@@ -68,10 +68,25 @@ export async function checkDkim(domain, resolver, { selectors = [] } = {}) {
   const explicit = selectors.length > 0;
   const list = explicit ? selectors : COMMON_SELECTORS;
   const out = { id: 'dkim', title: 'DKIM', selectors: [], findings: [] };
+  const isKey = (r) => /(^|;)\s*(v=DKIM1|p=)/i.test(r);
+
+  // A record for a made-up selector means *._domainkey is a wildcard, and
+  // every selector we try would "exist". Report it once instead.
+  if (!explicit) {
+    const probe = `x${randomBytes(6).toString('hex')}`;
+    const wildcard = (await txt(resolver, `${probe}._domainkey.${domain}`)).filter(isKey);
+    if (wildcard.length) {
+      const tags = parseDkim(wildcard[0]);
+      out.wildcard = wildcard[0];
+      out.findings.push(tags.p === ''
+        ? finding('info', `*._domainkey.${domain} answers every selector with an empty (revoked) key: the domain says it does not sign mail with DKIM.`)
+        : finding('warn', `*._domainkey.${domain} is a wildcard that answers every selector with the same key. Pass --dkim-selector to check your real selector.`));
+      return out;
+    }
+  }
 
   const answers = await Promise.all(list.map(async (selector) => {
-    const records = (await txt(resolver, `${selector}._domainkey.${domain}`))
-      .filter((r) => /(^|;)\s*(v=DKIM1|p=)/i.test(r));
+    const records = (await txt(resolver, `${selector}._domainkey.${domain}`)).filter(isKey);
     return { selector, records };
   }));
 
