@@ -66,5 +66,7 @@ export async function checkDomain(input, options = {}) {
 
   const all = [...results, propagation].filter(Boolean).flatMap((r) => r.findings);
   const summary = Object.fromEntries(LEVELS.map((level) => [level, all.filter((f) => f.status === level).length]));
-  return { ...base, durationMs: Date.now() - started, checks: results, propagation, summary, status: worst(all) };
+  // Notes (info) do not make the domain look less healthy than "ok".
+  const status = worst(all) === 'info' ? 'ok' : worst(all);
+  return { ...base, durationMs: Date.now() - started, checks: results, propagation, summary, status };
 }
