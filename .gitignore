@@ -1,0 +1,11 @@
+# Reports saved while trying the tool
+*.report.json
+*.report.md
+
+# Tooling
+node_modules/
+coverage/
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
