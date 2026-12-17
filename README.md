@@ -1,9 +1,6 @@
 # domain-dns-checker: DNS lookup, SPF/DMARC/DKIM checker and propagation test in one CLI
 
-**Check a domain's DNS in one command: A, AAAA, CNAME, MX, TXT, NS, CAA and
-SOA records, SPF, DMARC and DKIM sanity checks, www vs apex consistency, and
-DNS propagation across Google, Cloudflare, Quad9 and OpenDNS. Output as a
-table, JSON or Markdown. Node.js, zero dependencies, uses `node:dns`.**
+**Check a domain's DNS in one command: A, AAAA, CNAME, MX, TXT, NS, CAA and SOA records, SPF, DMARC and DKIM sanity checks, www vs apex consistency, and DNS propagation across Google, Cloudflare, Quad9 and OpenDNS. Output as a table, JSON or Markdown. Node.js, zero dependencies, uses `node:dns`.**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 ![Node.js 20+](https://img.shields.io/badge/node-%3E%3D20-339933?logo=node.js&logoColor=white)
@@ -56,12 +53,7 @@ PROPAGATION (Google, Cloudflare, Quad9, OpenDNS)
 
 ## Why
 
-"Is the DNS right?" comes up on every site launch, every hosting move and
-every "our emails go to spam" ticket. The answer is spread over half a dozen
-web tools: one for records, one for SPF, one for DMARC, one for
-propagation, each with ads and rate limits. This CLI asks the questions
-directly with Node's built-in DNS client and tells you what is wrong in
-plain words, in your terminal, in CI, or in a Markdown report for a client.
+"Is the DNS right?" comes up on every site launch, every hosting move and every "our emails go to spam" ticket. The answer is spread over half a dozen web tools: one for records, one for SPF, one for DMARC, one for propagation, each with ads and rate limits. This CLI asks the questions directly with Node's built-in DNS client and tells you what is wrong in plain words, in your terminal, in CI, or in a Markdown report for a client.
 
 ## What it checks
 
@@ -78,8 +70,7 @@ plain words, in your terminal, in CI, or in a Markdown report for a client.
 | **www vs apex** | Both resolve, `www` CNAME to the apex or the same addresses, CNAME at the apex (not allowed), IPv6 on only one name |
 | **Propagation** | A, AAAA, MX, NS, TXT and SOA serial from Google, Cloudflare, Quad9 and OpenDNS (or your own list), with differences grouped by answer |
 
-Every finding is `OK`, `INFO`, `WARN` or `ERROR`, with a message that says
-what to change.
+Every finding is `OK`, `INFO`, `WARN` or `ERROR`, with a message that says what to change.
 
 ## Install
 
@@ -135,12 +126,9 @@ domain-dns-checker example.com --strict
 | `--strict` | Exit 1 on warnings as well as errors |
 | `--no-color` | No ANSI colours (also off when `NO_COLOR` is set or output is piped) |
 
-A resolver is `google`, `cloudflare`, `quad9`, `opendns`, `adguard`,
-`system`, an address (`1.2.3.4`, `1.2.3.4+5.6.7.8`, `[2001:db8::53]:53`),
-or a named address (`office=192.168.1.1`).
+A resolver is `google`, `cloudflare`, `quad9`, `opendns`, `adguard`, `system`, an address (`1.2.3.4`, `1.2.3.4+5.6.7.8`, `[2001:db8::53]:53`), or a named address (`office=192.168.1.1`).
 
-Exit codes: `0` no errors (warnings allowed), `1` errors found (or warnings
-with `--strict`), `2` usage error.
+Exit codes: `0` no errors (warnings allowed), `1` errors found (or warnings with `--strict`), `2` usage error.
 
 ## Use it from code
 
@@ -155,37 +143,19 @@ console.log(report.checks.find((c) => c.id === 'spf').lookups);
 await fs.writeFile('report.md', formatMarkdown(report));
 ```
 
-Pass `createResolver: (spec) => resolver` to use your own resolver object:
-anything with the `node:dns/promises` `Resolver` methods works. The tests
-use this with an in-memory [fake resolver](test/fake-resolver.js).
+Pass `createResolver: (spec) => resolver` to use your own resolver object: anything with the `node:dns/promises` `Resolver` methods works. The tests use this with an in-memory [fake resolver](test/fake-resolver.js).
 
 ## FAQ
 
-**Why can it not list all my DKIM selectors?**
-DNS has no way to list them. Open a received email, find the
-`DKIM-Signature` header and its `s=` value, and pass it with
-`--dkim-selector`. Common provider selectors are tried automatically.
+**Why can it not list all my DKIM selectors?** DNS has no way to list them. Open a received email, find the `DKIM-Signature` header and its `s=` value, and pass it with `--dkim-selector`. Common provider selectors are tried automatically.
 
-**The propagation check says resolvers disagree. Is something broken?**
-Right after a change, resolvers keep the old answer until its TTL runs out,
-so a disagreement is expected for a while. Big sites (CDNs, GitHub, Google)
-also answer differently by location all the time. Look at the SOA serial
-row: if it differs, the zone itself changed recently.
+**The propagation check says resolvers disagree. Is something broken?** Right after a change, resolvers keep the old answer until its TTL runs out, so a disagreement is expected for a while. Big sites (CDNs, GitHub, Google) also answer differently by location all the time. Look at the SOA serial row: if it differs, the zone itself changed recently.
 
-**Why does it say my SPF has too many lookups?**
-Receivers stop after 10 DNS lookups and treat SPF as failed. Every
-`include:`, `a`, `mx`, `ptr`, `exists` and `redirect=` counts, including
-those inside the records you include. Remove providers you no longer use,
-or replace includes with `ip4:`/`ip6:` ranges.
+**Why does it say my SPF has too many lookups?** Receivers stop after 10 DNS lookups and treat SPF as failed. Every `include:`, `a`, `mx`, `ptr`, `exists` and `redirect=` counts, including those inside the records you include. Remove providers you no longer use, or replace includes with `ip4:`/`ip6:` ranges.
 
-**My domain has no MX. Is that a problem?**
-If it should receive mail, yes. If it should not, publish a null MX
-(`0 .`) and `v=spf1 -all` so nobody can use it for spoofing.
+**My domain has no MX. Is that a problem?** If it should receive mail, yes. If it should not, publish a null MX (`0 .`) and `v=spf1 -all` so nobody can use it for spoofing.
 
-**Does it work with `.pk` domains?**
-Yes. `.com.pk`, `.net.pk`, `.org.pk`, `.edu.pk`, `.gov.pk` and other
-two-level suffixes are handled when finding the organizational domain for
-DMARC, and internationalized names are converted to punycode.
+**Does it work with `.pk` domains?** Yes. `.com.pk`, `.net.pk`, `.org.pk`, `.edu.pk`, `.gov.pk` and other two-level suffixes are handled when finding the organizational domain for DMARC, and internationalized names are converted to punycode.
 
 ## Development
 
@@ -193,14 +163,10 @@ DMARC, and internationalized names are converted to punycode.
 npm test
 ```
 
-All tests run against the in-memory fake resolver in
-[`test/fake-resolver.js`](test/fake-resolver.js): no network access,
-deterministic answers, and failure modes (timeouts, SERVFAIL, refused,
-lame name servers) on demand.
+All tests run against the in-memory fake resolver in [`test/fake-resolver.js`](test/fake-resolver.js): no network access, deterministic answers, and failure modes (timeouts, SERVFAIL, refused, lame name servers) on demand.
 
 ## License
 
 [MIT](LICENSE) © 2026 Muhammad Asim Saleem.
 
-Built by [Asim Saleem](https://www.asimsaleem.dev), Laravel and PHP
-developer in Karachi.
+Built by [Asim Saleem](https://www.asimsaleem.dev), Laravel and PHP developer in Karachi.
