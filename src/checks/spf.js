@@ -64,13 +64,16 @@ export async function countLookups(resolver, domain, record, seen = new Set([dom
     problems.push(...nested.problems);
   };
 
+  // RFC 7208 6.1: a redirect= in a record that has an "all" is ignored, so
+  // it is neither followed nor counted.
+  const hasAll = terms.some((t) => t.type === 'mechanism' && t.name === 'all');
   for (const term of terms) {
     if (term.type === 'mechanism' && LOOKUP_MECHANISMS.has(term.name)) {
       count += 1;
       if (term.name === 'include') await follow(term.value, 'include');
-    } else if (term.type === 'modifier' && term.name === 'redirect') {
+    } else if (term.type === 'modifier' && term.name === 'redirect' && !hasAll) {
       count += 1;
-      if (!terms.some((t) => t.name === 'all')) await follow(term.value, 'redirect');
+      await follow(term.value, 'redirect');
     }
   }
   return { count, problems };
@@ -113,6 +116,7 @@ export async function checkSpf(domain, resolver, { hasMx = true } = {}) {
     add(text[0], text[1]);
     const after = terms.slice(terms.indexOf(all) + 1).filter((t) => t.type === 'mechanism');
     if (after.length) add('warn', `Terms after "all" are ignored: ${after.map((t) => t.raw).join(' ')}.`);
+    if (redirect) add('warn', `"${redirect.raw}" is ignored because the record also has "${all.raw}" (RFC 7208 6.1). Remove one of them.`);
   } else if (!redirect) {
     add('warn', 'No "all" at the end, so unlisted servers get a neutral result. End the record with "~all" or "-all".');
   }

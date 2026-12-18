@@ -73,7 +73,7 @@ PROPAGATION (Google, Cloudflare, Quad9, OpenDNS)
 | **Name servers** | At least two, all resolve, and (unless `--no-authoritative`) each one is asked directly: lame delegations and SOA serials that differ between servers are reported |
 | **SOA** | Refresh, retry, expire and negative caching TTL against RFC 1912 ranges |
 | **MX** | Null MX (RFC 7505), MX pointing to an IP or a CNAME, MX hosts that do not resolve, missing MX |
-| **SPF** | Exactly one record, valid syntax, `+all`/`?all`/missing `all`, terms after `all`, deprecated `ptr`, and the **10 DNS lookup limit** counted through nested `include:` and `redirect=`, with loop detection |
+| **SPF** | Exactly one record, valid syntax, `+all`/`?all`/missing `all`, terms after `all`, `redirect=` ignored because of `all`, deprecated `ptr`, and the **10 DNS lookup limit** counted through nested `include:` and `redirect=`, with loop detection |
 | **DMARC** | One valid record, policy (`none` is flagged), `sp`, `pct`, `adkim`/`aspf`, `rua`/`ruf` syntax, unknown tags, and the organizational domain fallback for subdomains (knows `.com.pk`, `.co.uk` and friends) |
 | **DKIM** | Your selectors (`--dkim-selector`) or 27 common ones (Google, Microsoft 365, Zoho, Mailchimp/Mandrill, Proton, Fastmail, Hostinger, ...): RSA key size read from the key itself, revoked keys, Ed25519, test mode, wildcard records |
 | **CAA** | Which CAs may issue, wildcard rules, `issue ";"` that blocks everyone, `iodef`, unknown critical tags |
@@ -171,7 +171,7 @@ Right after a change, resolvers keep the old answer until its TTL runs out, so a
 
 ### Why does it say my SPF has too many lookups?
 
-Receivers stop after 10 DNS lookups and treat SPF as failed. Every `include:`, `a`, `mx`, `ptr`, `exists` and `redirect=` counts, including those inside the records you include. Remove providers you no longer use, or replace includes with `ip4:`/`ip6:` ranges.
+Receivers stop after 10 DNS lookups and treat SPF as failed. Every `include:`, `a`, `mx`, `ptr`, `exists` and `redirect=` counts, including those inside the records you include. A `redirect=` in a record that also has an `all` is ignored by receivers, so it is not counted and the checker warns about it. Remove providers you no longer use, or replace includes with `ip4:`/`ip6:` ranges.
 
 ### My domain has no MX. Is that a problem?
 

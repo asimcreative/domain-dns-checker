@@ -101,6 +101,22 @@ test('SPF: missing, duplicated, +all, ?all, no all, ptr', async () => {
   assert.match(ptr, /Terms after "all" are ignored: mx/);
 });
 
+test('SPF: redirect= is followed only when the record has no "all"', async () => {
+  const r = new FakeResolver({
+    'redirect.example': { TXT: [['v=spf1 redirect=_spf.example.net']] },
+    'both.example': { TXT: [['v=spf1 mx redirect=_spf.example.net -all']] },
+    '_spf.example.net': { TXT: [['v=spf1 a mx -all']] },
+  });
+  const followed = await checkSpf('redirect.example', r);
+  assert.equal(followed.lookups, 3);
+  assert.equal(worst(followed.findings), 'ok');
+
+  const ignored = await checkSpf('both.example', r);
+  assert.equal(ignored.lookups, 1);
+  assert.match(messages(ignored), /"redirect=_spf\.example\.net" is ignored because the record also has "-all"/);
+  assert.equal(worst(ignored.findings), 'warn');
+});
+
 test('SPF: more than 10 lookups, loops and broken includes are errors', async () => {
   const zone = { 'big.example': { TXT: [[`v=spf1 ${Array.from({ length: 6 }, (_, i) => `include:i${i}.example`).join(' ')} -all`]] } };
   for (let i = 0; i < 6; i++) zone[`i${i}.example`] = { TXT: [['v=spf1 a mx -all']] };
