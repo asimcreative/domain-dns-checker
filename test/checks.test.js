@@ -132,6 +132,32 @@ test('SPF: more than 10 lookups, loops and broken includes are errors', async ()
   assert.match(messages(await checkSpf('broken.example', r)), /include:nothing\.example has no SPF record/);
 });
 
+test('SPF, DMARC and DKIM: a failed lookup is not reported as a missing record', async () => {
+  const r = new FakeResolver({
+    'include.example': { TXT: [['v=spf1 include:_spf.slow.example -all']] },
+    'shop.example': { A: ['192.0.2.1'] },
+    'one.example': { A: ['192.0.2.1'] },
+  }, { errors: {
+    'slow.example': { TXT: 'ETIMEOUT' },
+    '_spf.slow.example': { TXT: 'ETIMEOUT' },
+    '_dmarc.slow.example': { TXT: 'ESERVFAIL' },
+    '_dmarc.shop.example': { TXT: 'EREFUSED' },
+    'google._domainkey.slow.example': { TXT: 'ETIMEOUT' },
+    'google._domainkey.one.example': { TXT: 'ETIMEOUT' },
+  } });
+  const spf = await checkSpf('slow.example', r);
+  assert.match(messages(spf), /^SPF lookup failed: timed out/);
+  assert.deepEqual(statuses(spf), ['error']);
+  assert.match(messages(await checkSpf('include.example', r)), /include:_spf\.slow\.example could not be looked up: timed out/);
+  assert.match(messages(await checkDmarc('slow.example', r)), /^DMARC lookup failed at _dmarc\.slow\.example: server failure/);
+  // The parent's policy is what applies here, so its failure is reported too.
+  assert.match(messages(await checkDmarc('www.shop.example', r)), /^DMARC lookup failed at _dmarc\.shop\.example: query refused/);
+  assert.match(messages(await checkDkim('slow.example', r, { selectors: ['google'] })), /^DKIM lookup failed at google\._domainkey\.slow\.example: timed out/);
+  const common = await checkDkim('one.example', r);
+  assert.deepEqual(statuses(common), ['warn']);
+  assert.match(messages(common), /1 of 27 selector lookups failed \(timed out\)/);
+});
+
 // DMARC -------------------------------------------------------------------
 
 test('organizational domain, including two-level suffixes such as .com.pk', () => {

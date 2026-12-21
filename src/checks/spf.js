@@ -54,7 +54,11 @@ export async function countLookups(resolver, domain, record, seen = new Set([dom
       return;
     }
     if (/%\{/.test(name)) return; // macros cannot be followed without a sender
-    const records = (await txt(resolver, name)).filter(isSpf);
+    const { records, error } = await txt(resolver, name, isSpf);
+    if (error) {
+      problems.push(`${how}:${name} could not be looked up: ${error}`);
+      return;
+    }
     if (records.length !== 1) {
       problems.push(`${how}:${name} has ${records.length ? 'more than one' : 'no'} SPF record (receivers treat this as a permanent error)`);
       return;
@@ -80,10 +84,14 @@ export async function countLookups(resolver, domain, record, seen = new Set([dom
 }
 
 export async function checkSpf(domain, resolver, { hasMx = true } = {}) {
-  const records = (await txt(resolver, domain)).filter(isSpf);
+  const { records, error } = await txt(resolver, domain, isSpf);
   const out = { id: 'spf', title: 'SPF', records, findings: [] };
   const add = (...args) => out.findings.push(finding(...args));
 
+  if (error) {
+    add('error', `SPF lookup failed: ${error}. Whether ${domain} has a record is unknown.`);
+    return out;
+  }
   if (records.length === 0) {
     add(hasMx ? 'warn' : 'info', hasMx
       ? 'No SPF record. Receivers cannot tell which servers may send mail for this domain. Start with e.g. "v=spf1 mx -all" plus include: for your mail provider.'

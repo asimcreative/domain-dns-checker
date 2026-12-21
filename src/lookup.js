@@ -91,7 +91,11 @@ export async function queryTypes(resolver, name, types = RECORD_TYPES) {
   return Object.fromEntries(results.map((r) => [r.type, r]));
 }
 
-/** All TXT strings of a name, or [] (errors are treated as no records). */
-export async function txt(resolver, name) {
-  return (await query(resolver, name, 'TXT')).values;
+/**
+ * TXT records of a name that pass `filter`, as { records, error }. `error` is
+ * set when the lookup failed, which is not the same as having no record.
+ */
+export async function txt(resolver, name, filter = () => true) {
+  const { values, error } = await query(resolver, name, 'TXT');
+  return { records: values.filter(filter), error };
 }

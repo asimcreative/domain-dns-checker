@@ -37,21 +37,25 @@ export function parseDmarc(record) {
 }
 
 async function findRecord(domain, resolver) {
-  const records = (await txt(resolver, `_dmarc.${domain}`)).filter(isDmarc);
-  if (records.length) return { records, from: domain };
+  const own = await txt(resolver, `_dmarc.${domain}`, isDmarc);
+  if (own.error || own.records.length) return { ...own, from: domain };
   const org = organizationalDomain(domain);
   if (org !== domain) {
-    const inherited = (await txt(resolver, `_dmarc.${org}`)).filter(isDmarc);
-    if (inherited.length) return { records: inherited, from: org };
+    const inherited = await txt(resolver, `_dmarc.${org}`, isDmarc);
+    if (inherited.error || inherited.records.length) return { ...inherited, from: org };
   }
-  return { records: [], from: domain };
+  return { records: [], error: null, from: domain };
 }
 
 export async function checkDmarc(domain, resolver) {
-  const { records, from } = await findRecord(domain, resolver);
+  const { records, error, from } = await findRecord(domain, resolver);
   const out = { id: 'dmarc', title: 'DMARC', records, findings: [] };
   const add = (...args) => out.findings.push(finding(...args));
 
+  if (error) {
+    add('error', `DMARC lookup failed at _dmarc.${from}: ${error}. Whether there is a record is unknown.`);
+    return out;
+  }
   if (records.length === 0) {
     add('warn', `No DMARC record at _dmarc.${domain}. Gmail and Yahoo require one from bulk senders. Start with "v=DMARC1; p=none; rua=mailto:dmarc@${domain}" and tighten to quarantine or reject.`);
     return out;
