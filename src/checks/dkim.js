@@ -74,7 +74,7 @@ export async function checkDkim(domain, resolver, { selectors = [] } = {}) {
   // every selector we try would "exist". Report it once instead.
   if (!explicit) {
     const probe = `x${randomBytes(6).toString('hex')}`;
-    const wildcard = (await txt(resolver, `${probe}._domainkey.${domain}`)).filter(isKey);
+    const { records: wildcard } = await txt(resolver, `${probe}._domainkey.${domain}`, isKey);
     if (wildcard.length) {
       const tags = parseDkim(wildcard[0]);
       out.wildcard = wildcard[0];
@@ -86,11 +86,19 @@ export async function checkDkim(domain, resolver, { selectors = [] } = {}) {
   }
 
   const answers = await Promise.all(list.map(async (selector) => {
-    const records = (await txt(resolver, `${selector}._domainkey.${domain}`)).filter(isKey);
-    return { selector, records };
+    return { selector, ...(await txt(resolver, `${selector}._domainkey.${domain}`, isKey)) };
   }));
 
-  for (const { selector, records } of answers) {
+  const failed = answers.filter((a) => a.error);
+  if (!explicit && failed.length) {
+    out.findings.push(finding('warn', `${failed.length} of ${answers.length} selector lookups failed (${failed[0].error}), so a DKIM key may have been missed.`));
+  }
+
+  for (const { selector, records, error } of answers) {
+    if (error) {
+      if (explicit) out.findings.push(finding('error', `DKIM lookup failed at ${selector}._domainkey.${domain}: ${error}.`));
+      continue;
+    }
     if (records.length === 0) {
       if (explicit) out.findings.push(finding('error', `No DKIM key at ${selector}._domainkey.${domain}.`));
       continue;
@@ -103,7 +111,7 @@ export async function checkDkim(domain, resolver, { selectors = [] } = {}) {
     out.findings.push(...result.findings);
   }
 
-  if (!explicit && out.selectors.length === 0) {
+  if (!explicit && out.selectors.length === 0 && !failed.length) {
     out.findings.push(finding('info', `No DKIM key found for ${COMMON_SELECTORS.length} common selectors. DNS cannot list selectors: find yours in a received email's DKIM-Signature header (s=) and pass --dkim-selector.`));
   }
   return out;
