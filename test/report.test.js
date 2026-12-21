@@ -79,6 +79,21 @@ test('a domain that does not exist stops early', async () => {
   assert.match(report.checks[0].findings[0].message, /does not exist \(NXDOMAIN\)/);
 });
 
+test('a subdomain is not judged as if it were the apex of a zone', async () => {
+  const main = zone();
+  main['shop.example.com.pk'] = { CNAME: ['shops.provider.example'] };
+  main['shops.provider.example'] = { A: ['203.0.113.9'], NS: ['ns1.dns.example'], SOA };
+  main['blog.example.com.pk'] = { A: ['192.0.2.20'] };
+  for (const domain of ['shop.example.com.pk', 'blog.example.com.pk']) {
+    const report = await checkDomain(domain, { createResolver: resolvers({ main }), propagation: [], dkimSelectors: ['google'], checks: ['ns', 'soa', 'mx', 'www'] });
+    const findings = report.checks.flatMap((c) => c.findings);
+    assert.deepEqual([...new Set(findings.map((f) => f.status))], ['info'], `${domain}: ${JSON.stringify(findings, null, 2)}`);
+    assert.equal(report.status, 'ok');
+  }
+  const shop = await checkDomain('shop.example.com.pk', { createResolver: resolvers({ main }), propagation: [], checks: ['ns'] });
+  assert.match(shop.checks[0].findings[0].message, /is a CNAME to shops\.provider\.example.*Check example\.com\.pk for the zone/);
+});
+
 test('only the selected checks run', async () => {
   const report = await checkDomain('example.com.pk', { createResolver: resolvers(), propagation: [], checks: ['spf', 'dmarc'], dkimSelectors: ['google'] });
   assert.deepEqual(report.checks.map((c) => c.id), ['spf', 'dmarc']);

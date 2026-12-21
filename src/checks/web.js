@@ -2,6 +2,7 @@
 
 import { query } from '../lookup.js';
 import { finding } from './finding.js';
+import { isSubdomain } from './dmarc.js';
 
 export function wwwPair(domain) {
   return domain.startsWith('www.') ? { apex: domain.slice(4), www: domain } : { apex: domain, www: `www.${domain}` };
@@ -25,11 +26,14 @@ export async function checkWww(domain, resolver) {
   const add = (...args) => out.findings.push(finding(...args));
   const resolves = (x) => x.v4.length > 0 || x.v6.length > 0;
 
-  if (a.cname) {
+  // shop.example.com may be a CNAME, and rarely needs a www.shop.example.com.
+  const subdomain = isSubdomain(apex);
+  if (a.cname && !subdomain) {
     add('error', `${apex} has a CNAME (to ${a.cname}). A CNAME is not allowed at the zone apex next to SOA, NS and MX records; use A/AAAA records or your DNS host's ALIAS/flattening.`);
   }
   for (const x of [a, w]) {
     if (x.error) add('warn', `${x.name}: lookup failed (${x.error}).`);
+    else if (!resolves(x) && x === w && subdomain) add('info', `${www} does not resolve. That is usual for a subdomain; add it only if visitors are likely to type it.`);
     else if (!resolves(x)) add('warn', `${x.name} does not resolve, so visitors who type it get an error. Add an A record${x === w ? ` or a CNAME to ${apex}` : ''}.`);
   }
   if (!resolves(a) || !resolves(w)) return out;

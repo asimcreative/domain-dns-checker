@@ -21,6 +21,9 @@ export function organizationalDomain(domain) {
   return labels.slice(-size).join('.');
 }
 
+/** True for shop.example.com and www.example.com, false for example.com. */
+export const isSubdomain = (domain) => organizationalDomain(domain) !== domain;
+
 export const isDmarc = (record) => /^v\s*=\s*DMARC1\s*(;|$)/i.test(record.trim());
 
 /** Tags of a DMARC record as an object (keys lower case). */

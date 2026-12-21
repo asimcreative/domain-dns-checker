@@ -3,6 +3,7 @@
 import net from 'node:net';
 import { query } from '../lookup.js';
 import { finding } from './finding.js';
+import { isSubdomain, organizationalDomain } from './dmarc.js';
 
 async function addresses(resolver, host) {
   const [a, aaaa, cname] = await Promise.all([
@@ -21,6 +22,10 @@ export async function checkMx(domain, resolver, mx) {
 
   if (mx.error) {
     add('error', `MX lookup failed: ${mx.error}.`);
+    return out;
+  }
+  if (mx.values.length === 0 && isSubdomain(domain)) {
+    add('info', `No MX records, which is normal for a subdomain that takes no mail. Add MX records if ${domain} should receive mail.`);
     return out;
   }
   if (mx.values.length === 0) {
@@ -59,10 +64,18 @@ export async function checkMx(domain, resolver, mx) {
 
 // NS ----------------------------------------------------------------------
 
-export async function checkNs(domain, resolver, ns, { authoritative = false, createResolver } = {}) {
+export async function checkNs(domain, resolver, ns, { authoritative = false, createResolver, cname = null } = {}) {
   const out = { id: 'ns', title: 'Name servers', findings: [], servers: [] };
   const add = (...args) => out.findings.push(finding(...args));
 
+  // A name inside a parent zone has no NS records of its own, and a CNAME
+  // answers with the records of its target.
+  if (isSubdomain(domain) && (cname || (!ns.error && ns.values.length === 0))) {
+    add('info', cname
+      ? `${domain} is a CNAME to ${cname}, so it has no name servers of its own. Check ${organizationalDomain(domain)} for the zone.`
+      : `${domain} is not a delegated zone: it is served by the name servers of its parent. Check ${organizationalDomain(domain)} for the zone.`);
+    return out;
+  }
   if (ns.error) {
     add('error', `NS lookup failed: ${ns.error}.`);
     return out;
@@ -100,9 +113,13 @@ export async function checkNs(domain, resolver, ns, { authoritative = false, cre
 
 // SOA ---------------------------------------------------------------------
 
-export function checkSoa(domain, soa) {
+export function checkSoa(domain, soa, { cname = null } = {}) {
   const out = { id: 'soa', title: 'SOA', findings: [] };
   const add = (...args) => out.findings.push(finding(...args));
+  if (isSubdomain(domain) && (cname || (!soa.error && !soa.raw))) {
+    add('info', `${domain} is a subdomain without a zone of its own, so it has no SOA record. Check ${organizationalDomain(domain)} for the zone.`);
+    return out;
+  }
   if (soa.error) {
     add('error', `SOA lookup failed: ${soa.error}.`);
     return out;
