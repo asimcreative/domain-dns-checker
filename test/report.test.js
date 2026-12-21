@@ -220,5 +220,5 @@ test('cli: help and version', async () => {
   assert.match(s.out, /Usage:\n {2}domain-dns-checker \[options\] <domain>/);
   s = io();
   assert.equal(await main(['-v'], {}, s.streams), 0);
-  assert.equal(s.out, '1.0.0\n');
+  assert.equal(s.out, '1.0.1\n');
 });
