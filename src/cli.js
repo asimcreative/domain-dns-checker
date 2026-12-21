@@ -5,7 +5,7 @@ import { checkDomain, ALL_CHECKS } from './check.js';
 import { parseResolverSpec, DEFAULT_PROPAGATION, PUBLIC_RESOLVERS, InputError } from './resolvers.js';
 import { formatTable, formatJson, formatMarkdown } from './format.js';
 
-export const VERSION = '1.0.0';
+export const VERSION = '1.0.1';
 
 export const HELP = `domain-dns-checker ${VERSION}
 Check a domain's DNS records, email authentication and propagation.

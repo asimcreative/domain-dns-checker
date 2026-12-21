@@ -1,6 +1,6 @@
 {
   "name": "domain-dns-checker",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Zero-dependency DNS checker CLI: A, AAAA, CNAME, MX, TXT, NS, CAA and SOA records, SPF, DMARC and DKIM sanity checks, www vs apex consistency and DNS propagation across public resolvers, as a table, JSON or Markdown.",
   "type": "module",
   "bin": {
