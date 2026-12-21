@@ -177,6 +177,10 @@ Receivers stop after 10 DNS lookups and treat SPF as failed. Every `include:`, `
 
 If it should receive mail, yes. If it should not, publish a null MX (`0 .`) and `v=spf1 -all` so nobody can use it for spoofing.
 
+### Can I check a subdomain?
+
+Yes. `shop.example.com` usually lives in the zone of `example.com`, so missing NS, SOA, MX or `www` records and a CNAME are normal there and shown as `INFO`, not as problems. Run the main domain to check the zone itself.
+
 ### Does it work with `.pk` domains?
 
 Yes. `.com.pk`, `.net.pk`, `.org.pk`, `.edu.pk`, `.gov.pk` and other two-level suffixes are handled when finding the organizational domain for DMARC, and internationalized names are converted to punycode.

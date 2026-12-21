@@ -47,9 +47,11 @@ export async function checkDomain(input, options = {}) {
   }
   const hasMx = records.MX.values.length > 0 && !records.MX.values[0].endsWith(' .');
 
+  const cname = records.CNAME.values[0] ?? null;
+
   const tasks = {
-    ns: () => checkNs(domain, resolver, records.NS, { authoritative: options.authoritative ?? true, createResolver }),
-    soa: () => checkSoa(domain, records.SOA),
+    ns: () => checkNs(domain, resolver, records.NS, { authoritative: options.authoritative ?? true, createResolver, cname }),
+    soa: () => checkSoa(domain, records.SOA, { cname }),
     mx: () => checkMx(domain, resolver, records.MX),
     spf: () => checkSpf(domain, resolver, { hasMx }),
     dmarc: () => checkDmarc(domain, resolver),

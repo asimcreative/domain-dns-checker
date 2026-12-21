@@ -306,7 +306,8 @@ test('SOA: sensible values pass, odd timers are flagged', () => {
   assert.deepEqual(statuses(checkSoa('example.com', ok)), ['ok']);
   const odd = { raw: { ...ok.raw, refresh: 300, retry: 600, expire: 3600, minttl: 172800 } };
   assert.deepEqual(statuses(checkSoa('example.com', odd)), ['info', 'warn', 'warn', 'warn']);
-  assert.equal(statuses(checkSoa('sub.example.com', { raw: null }))[0], 'warn');
+  assert.equal(statuses(checkSoa('example.com', { raw: null }))[0], 'warn');
+  assert.equal(statuses(checkSoa('sub.example.com', { raw: null }))[0], 'info');
 });
 
 // CAA ---------------------------------------------------------------------

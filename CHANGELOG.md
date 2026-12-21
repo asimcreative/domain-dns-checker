@@ -8,6 +8,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 - SPF: a `redirect=` in a record that also has an `all` mechanism is no longer counted or followed, since receivers ignore it (RFC 7208 6.1). The check now warns about the ignored `redirect=` instead of adding its lookups to the 10 lookup limit.
 - A TXT lookup that fails (timeout, SERVFAIL, refused) is no longer reported as a missing SPF, DMARC or DKIM record with advice to add one. The checks now say that the lookup failed and why, and the same goes for a failing `include:` or `redirect=` target.
+- Checking a subdomain no longer reports normal things as problems: missing NS or SOA records (the subdomain lives in its parent's zone), a CNAME, no MX and no `www.` name were errors or warnings that made the exit code 1. They are now notes that point to the main domain.
 
 ## 1.0.0 - 2026-12-16
 
