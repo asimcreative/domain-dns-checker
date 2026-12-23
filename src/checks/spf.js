@@ -70,8 +70,10 @@ export async function countLookups(resolver, domain, record, seen = new Set([dom
 
   // RFC 7208 6.1: a redirect= in a record that has an "all" is ignored, so
   // it is neither followed nor counted.
-  const hasAll = terms.some((t) => t.type === 'mechanism' && t.name === 'all');
-  for (const term of terms) {
+  const allAt = terms.findIndex((t) => t.type === 'mechanism' && t.name === 'all');
+  const hasAll = allAt !== -1;
+  // Mechanisms after "all" are never evaluated, so they cost no lookups either.
+  for (const term of hasAll ? terms.slice(0, allAt + 1) : terms) {
     if (term.type === 'mechanism' && LOOKUP_MECHANISMS.has(term.name)) {
       count += 1;
       if (term.name === 'include') await follow(term.value, 'include');

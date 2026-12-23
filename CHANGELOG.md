@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Fixed
+
+- SPF: mechanisms after `all` are no longer counted towards the 10 lookup limit (and `include:` targets after it are no longer followed), since receivers never evaluate them. A record could be reported as over the limit because of terms that have no effect.
+
 ## 1.0.1 - 2026-12-21
 
 ### Fixed
