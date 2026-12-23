@@ -345,3 +345,13 @@ test('www: CNAME to apex, same addresses, different addresses, missing www, CNAM
   assert.match(messages(await checkWww('nowww.example', r)), /www\.nowww\.example does not resolve.*CNAME to nowww\.example/);
   assert.equal(worst((await checkWww('apexcname.example', r)).findings), 'error');
 });
+
+test('SPF: terms after "all" are not counted as DNS lookups', async () => {
+  const r = new FakeResolver({
+    'after.example': { TXT: [['v=spf1 mx -all include:_spf.example.net a mx ptr']] },
+    '_spf.example.net': { TXT: [['v=spf1 a mx -all']] },
+  });
+  const result = await checkSpf('after.example', r);
+  assert.equal(result.lookups, 1);
+  assert.match(messages(result), /Terms after "all" are ignored/);
+});
