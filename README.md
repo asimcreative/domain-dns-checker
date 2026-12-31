@@ -2,12 +2,13 @@
 
 domain-dns-checker is a free, open-source DNS checker CLI for web developers, hosting and email admins that looks up a domain's A, AAAA, CNAME, MX, TXT, NS, CAA and SOA records, sanity-checks SPF, DMARC and DKIM, compares www with the apex, and tests DNS propagation across Google, Cloudflare, Quad9 and OpenDNS. Output is a table, JSON or Markdown; it runs on Node.js with zero dependencies using `node:dns`. Built by [Muhammad Asim Saleem](https://www.asimsaleem.dev).
 
-Get it: `git clone https://github.com/asimcreative/domain-dns-checker.git && cd domain-dns-checker && node bin/domain-dns-checker.js example.com`
+Run it without installing: `npx @asimcreative/domain-dns-checker example.com`
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 ![Node.js 20+](https://img.shields.io/badge/node-%3E%3D20-339933?logo=node.js&logoColor=white)
 ![Dependencies: 0](https://img.shields.io/badge/dependencies-0-brightgreen)
 [![CI](https://github.com/asimcreative/domain-dns-checker/actions/workflows/ci.yml/badge.svg)](https://github.com/asimcreative/domain-dns-checker/actions/workflows/ci.yml)
+[![npm](https://img.shields.io/npm/v/@asimcreative/domain-dns-checker.svg)](https://www.npmjs.com/package/@asimcreative/domain-dns-checker)
 
 ## Sample output
 
@@ -85,6 +86,23 @@ Every finding is `OK`, `INFO`, `WARN` or `ERROR`, with a message that says what 
 ## Install
 
 Needs Node.js 20 or newer. No dependencies.
+
+Run it once without installing:
+
+```bash
+npx @asimcreative/domain-dns-checker example.com
+```
+
+Install the command globally:
+
+```bash
+npm install -g @asimcreative/domain-dns-checker
+domain-dns-checker example.com
+```
+
+Or add it to a project with `npm install @asimcreative/domain-dns-checker`.
+
+From a clone:
 
 ```bash
 git clone https://github.com/asimcreative/domain-dns-checker.git

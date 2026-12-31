@@ -1,5 +1,5 @@
 {
-  "name": "domain-dns-checker",
+  "name": "@asimcreative/domain-dns-checker",
   "version": "1.0.1",
   "description": "Zero-dependency DNS checker CLI: A, AAAA, CNAME, MX, TXT, NS, CAA and SOA records, SPF, DMARC and DKIM sanity checks, www vs apex consistency and DNS propagation across public resolvers, as a table, JSON or Markdown.",
   "type": "module",
@@ -8,7 +8,8 @@
   },
   "main": "src/index.js",
   "exports": {
-    ".": "./src/index.js"
+    ".": "./src/index.js",
+    "./package.json": "./package.json"
   },
   "files": [
     "bin/",
@@ -24,6 +25,9 @@
   "engines": {
     "node": ">=20"
   },
+  "publishConfig": {
+    "access": "public"
+  },
   "keywords": [
     "dns",
     "dns checker",
@@ -33,11 +37,13 @@
     "dmarc",
     "dkim",
     "mx",
-    "caa",
     "email deliverability",
     "cli"
   ],
-  "author": "Muhammad Asim Saleem (https://www.asimsaleem.dev)",
+  "author": {
+    "name": "Muhammad Asim Saleem",
+    "url": "https://www.asimsaleem.dev"
+  },
   "license": "MIT",
   "homepage": "https://github.com/asimcreative/domain-dns-checker#readme",
   "repository": {

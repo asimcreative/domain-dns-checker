@@ -10,6 +10,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## 1.0.1 - 2026-12-21
 
+Published to npm as `@asimcreative/domain-dns-checker`.
+
 ### Fixed
 
 - SPF: a `redirect=` in a record that also has an `all` mechanism is no longer counted or followed, since receivers ignore it (RFC 7208 6.1). The check now warns about the ignored `redirect=` instead of adding its lookups to the 10 lookup limit.
